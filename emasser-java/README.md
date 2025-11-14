@@ -15,16 +15,16 @@ A standalone Java implementation of the eMASSer CLI for Windows (and other platf
 ## Requirements
 
 ### For Running the JAR
-- Java 11 or higher
+- Java 17 or higher
 - eMASS client certificate (.pem) and private key (.pem)
 - eMASS API credentials
 
 ### For Building from Source
-- Java Development Kit (JDK) 11 or higher
+- Java Development Kit (JDK) 17 or higher
 - Maven 3.6 or higher
 
 ### For Creating Windows Executable
-- Java 14 or higher (includes jpackage tool)
+- Java 17 or higher (includes jpackage tool)
 
 ## Quick Start
 
@@ -285,7 +285,7 @@ Check your Java version:
 java -version
 ```
 
-Ensure it's Java 11 or higher.
+Ensure it's Java 17 or higher.
 
 ### Debug Mode
 

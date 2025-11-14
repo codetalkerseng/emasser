@@ -372,7 +372,7 @@ This produces: `emasser.exe` (~20-40MB, no JRE required)
 ### Option 1: JAR File (Recommended for most users)
 **Pros:**
 - Smaller download (~15MB)
-- Works on any platform with Java 11+
+- Works on any platform with Java 17+
 - Easy to update
 
 **Cons:**
