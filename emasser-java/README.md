@@ -69,11 +69,29 @@ chmod +x build.sh
 
 ## Configuration
 
-The application requires a `.env` file in the working directory. Generate a template:
+### Quick Start (Interactive Wizard)
+
+The easiest way to configure eMASSer is using the interactive wizard:
 
 ```bash
-java -jar emasser-1.0.0.jar --configure
+# Secure storage (Windows - recommended)
+java -jar emasser-1.0.0.jar configure --secure
+
+# Or plain .env file (cross-platform)
+java -jar emasser-1.0.0.jar configure --env-file
 ```
+
+The wizard will prompt you for all required credentials and store them securely.
+
+### Manual Configuration
+
+If you prefer to manually create a `.env` file:
+
+```bash
+java -jar emasser-1.0.0.jar configure
+```
+
+This generates a template that you can edit.
 
 ### Required Environment Variables
 
@@ -268,6 +286,36 @@ emasser-java/
 - **Gson**: JSON parsing
 - **JANSI**: Console colors for Windows
 - **dotenv-java**: Environment variable management
+
+## 🔒 Security
+
+eMASSer provides multiple options for storing credentials securely:
+
+### Windows Credential Manager (Recommended for Windows)
+```bash
+emasser configure --secure
+```
+- Encrypts credentials using Windows DPAPI
+- Same security as browser saved passwords
+- Managed through Windows UI
+- No plain text files
+
+### Plain .env File (Cross-Platform)
+```bash
+emasser configure --env-file
+```
+- Simple and portable
+- **WARNING:** Stores credentials in plain text
+- Ensure `.env` is in `.gitignore`
+- Set file permissions appropriately
+
+### Best Practices
+- **Windows users:** Use Windows Credential Manager (`--secure`)
+- **Linux/Mac users:** Use `.env` with `chmod 600 .env`
+- **CI/CD:** Use environment variables from secret store
+- **Production:** Consider external secret management (Vault, Key Vault)
+
+For detailed security guidance, see [SECURITY_GUIDE.md](SECURITY_GUIDE.md)
 
 ## Troubleshooting
 

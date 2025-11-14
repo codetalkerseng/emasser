@@ -21,6 +21,7 @@ import static org.fusesource.jansi.Ansi.ansi;
         PostCommand.class,
         PutCommand.class,
         DeleteCommand.class,
+        ConfigureCommand.class,
         CommandLine.HelpCommand.class
     }
 )

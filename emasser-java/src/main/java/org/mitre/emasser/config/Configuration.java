@@ -36,38 +36,47 @@ public class Configuration {
     private final String downloadDir;
 
     public Configuration() throws ConfigurationException {
-        // Load .env file from current directory
-        Path envPath = Paths.get(System.getProperty("user.dir"), ".env");
+        // Check if using Windows Credential Manager (secure storage)
+        Path secureMarker = Paths.get(System.getProperty("user.dir"), ".emasser-secure");
+        boolean useSecureStorage = Files.exists(secureMarker) && WindowsCredentialStore.isWindows();
 
-        if (Files.exists(envPath)) {
-            this.dotenv = Dotenv.configure()
-                .directory(System.getProperty("user.dir"))
-                .filename(".env")
-                .ignoreIfMissing()
-                .load();
+        // Load .env file from current directory (if not using secure storage)
+        if (!useSecureStorage) {
+            Path envPath = Paths.get(System.getProperty("user.dir"), ".env");
+
+            if (Files.exists(envPath)) {
+                this.dotenv = Dotenv.configure()
+                    .directory(System.getProperty("user.dir"))
+                    .filename(".env")
+                    .ignoreIfMissing()
+                    .load();
+            } else {
+                this.dotenv = Dotenv.configure()
+                    .ignoreIfMissing()
+                    .systemProperties()
+                    .load();
+            }
         } else {
-            this.dotenv = Dotenv.configure()
-                .ignoreIfMissing()
-                .systemProperties()
-                .load();
+            // Using secure storage, dotenv will be null
+            this.dotenv = null;
         }
 
-        // Load required variables
-        this.apiKey = getRequiredEnv("EMASSER_API_KEY");
-        this.hostUrl = getRequiredEnv("EMASSER_HOST_URL");
-        this.keyFilePath = getRequiredEnv("EMASSER_KEY_FILE_PATH");
-        this.certFilePath = getRequiredEnv("EMASSER_CERT_FILE_PATH");
-        this.keyFilePassword = getRequiredEnv("EMASSER_KEY_FILE_PASSWORD");
+        // Load required variables (from secure storage or .env)
+        this.apiKey = getRequiredEnv("EMASSER_API_KEY", useSecureStorage);
+        this.hostUrl = getRequiredEnv("EMASSER_HOST_URL", useSecureStorage);
+        this.keyFilePath = getRequiredEnv("EMASSER_KEY_FILE_PATH", useSecureStorage);
+        this.certFilePath = getRequiredEnv("EMASSER_CERT_FILE_PATH", useSecureStorage);
+        this.keyFilePassword = getRequiredEnv("EMASSER_KEY_FILE_PASSWORD", useSecureStorage);
 
         // Load optional variables
-        this.userUid = getOptionalEnv("EMASSER_USER_UID", "");
-        this.clientSideValidation = getBooleanEnv("EMASSER_CLIENT_SIDE_VALIDATION", true);
-        this.verifySsl = getBooleanEnv("EMASSER_VERIFY_SSL", true);
-        this.verifySslHost = getBooleanEnv("EMASSER_VERIFY_SSL_HOST", true);
-        this.debugging = getBooleanEnv("EMASSER_DEBUGGING", false);
-        this.displayNull = getBooleanEnv("EMASSER_CLI_DISPLAY_NULL", true);
-        this.epochToDatetime = getBooleanEnv("EMASSER_EPOCH_TO_DATETIME", true);
-        this.downloadDir = getOptionalEnv("EMASSER_DOWNLOAD_DIR", "eMASSerDownloads");
+        this.userUid = getOptionalEnv("EMASSER_USER_UID", "", useSecureStorage);
+        this.clientSideValidation = getBooleanEnv("EMASSER_CLIENT_SIDE_VALIDATION", true, useSecureStorage);
+        this.verifySsl = getBooleanEnv("EMASSER_VERIFY_SSL", true, useSecureStorage);
+        this.verifySslHost = getBooleanEnv("EMASSER_VERIFY_SSL_HOST", true, useSecureStorage);
+        this.debugging = getBooleanEnv("EMASSER_DEBUGGING", false, useSecureStorage);
+        this.displayNull = getBooleanEnv("EMASSER_CLI_DISPLAY_NULL", true, useSecureStorage);
+        this.epochToDatetime = getBooleanEnv("EMASSER_EPOCH_TO_DATETIME", true, useSecureStorage);
+        this.downloadDir = getOptionalEnv("EMASSER_DOWNLOAD_DIR", "eMASSerDownloads", useSecureStorage);
 
         // Validate certificate files exist
         validateFileExists(keyFilePath, "Key file");
@@ -77,21 +86,54 @@ public class Configuration {
         createDownloadDirectory();
     }
 
-    private String getRequiredEnv(String key) throws ConfigurationException {
-        String value = dotenv.get(key);
+    private String getRequiredEnv(String key, boolean useSecureStorage) throws ConfigurationException {
+        String value = null;
+
+        if (useSecureStorage) {
+            try {
+                value = WindowsCredentialStore.retrieveCredential(key);
+            } catch (Exception e) {
+                throw new ConfigurationException("Failed to retrieve credential from secure storage: " + key, e);
+            }
+        } else {
+            value = dotenv != null ? dotenv.get(key) : System.getenv(key);
+        }
+
         if (value == null || value.trim().isEmpty()) {
             throw new ConfigurationException("Required environment variable not set: " + key);
         }
         return value.trim();
     }
 
-    private String getOptionalEnv(String key, String defaultValue) {
-        String value = dotenv.get(key);
+    private String getOptionalEnv(String key, String defaultValue, boolean useSecureStorage) {
+        String value = null;
+
+        if (useSecureStorage) {
+            try {
+                value = WindowsCredentialStore.retrieveCredential(key);
+            } catch (Exception e) {
+                // Ignore, use default value
+            }
+        } else {
+            value = dotenv != null ? dotenv.get(key) : System.getenv(key);
+        }
+
         return (value != null && !value.trim().isEmpty()) ? value.trim() : defaultValue;
     }
 
-    private boolean getBooleanEnv(String key, boolean defaultValue) {
-        String value = dotenv.get(key);
+    private boolean getBooleanEnv(String key, boolean defaultValue, boolean useSecureStorage) {
+        String value = null;
+
+        if (useSecureStorage) {
+            try {
+                value = WindowsCredentialStore.retrieveCredential(key);
+            } catch (Exception e) {
+                // Ignore, use default value
+            }
+        } else {
+            value = dotenv != null ? dotenv.get(key) : System.getenv(key);
+        }
+
         if (value == null || value.trim().isEmpty()) {
             return defaultValue;
         }
